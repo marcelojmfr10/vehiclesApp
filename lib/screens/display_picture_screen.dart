@@ -6,8 +6,7 @@ import 'package:vehicles_app/models/response.dart';
 
 class DisplayPictureScreen extends StatefulWidget {
   final XFile image;
-  // const DisplayPictureScreen({Key? key}) : super(key: key);
-  // final String imagePath;
+
   DisplayPictureScreen({required this.image});
 
   @override

@@ -28,7 +28,6 @@ class _DocumentTypeScreenState extends State<DocumentTypeScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _description = widget.documentType.description;
     _descriptionController.text = _description;

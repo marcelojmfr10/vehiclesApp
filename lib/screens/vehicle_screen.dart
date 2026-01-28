@@ -143,15 +143,7 @@ class _VehicleScreenState extends State<VehicleScreen> {
                           height: 160,
                           width: 160,
                         ),
-                      )
-                // FadeInImage(
-                //     placeholder: AssetImage('assets/vehicles_logo.jpg'),
-                //     image: NetworkImage(widget.vehicle.imageFullPath),
-                //     width: 160,
-                //     height: 160,
-                //     fit: BoxFit.cover,
-                //   ),
-                ),
+                      )),
       ),
       Positioned(
           bottom: 0,

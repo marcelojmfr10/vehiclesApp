@@ -33,13 +33,10 @@ class _ProcedureScreenState extends State<ProcedureScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _description = widget.procedure.description;
     _descriptionController.text = _description;
-    // if (widget.procedure.id == 0) {
 
-    // }
     _price = widget.procedure.price.toString();
     _priceController.text = _price;
   }

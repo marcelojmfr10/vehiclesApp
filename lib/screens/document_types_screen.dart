@@ -28,7 +28,6 @@ class _DocumentTypesScreenState extends State<DocumentTypesScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     // se llama cuando la pantalla cambia (cada que la página cargue)
     super.initState();
     _getDocumentTypes();
@@ -55,14 +54,6 @@ class _DocumentTypesScreenState extends State<DocumentTypesScreen> {
       floatingActionButton: FloatingActionButton(
         child: Icon(Icons.add),
         onPressed: () => _goAdd(),
-        // {
-        // Navigator.push(
-        //     context,
-        //     MaterialPageRoute(
-        //         builder: (context) => ProcedureScreen(
-        //             token: widget.token,
-        //             procedure: Procedure(id: 0, description: '', price: 0))));
-        // },
       ),
     );
   }
@@ -92,27 +83,9 @@ class _DocumentTypesScreenState extends State<DocumentTypesScreen> {
 
     Response response = await ApiHelper.getDocumentTypes(widget.token);
 
-    // var url = Uri.parse('${Constants.apiUrl}/api/Procedures');
-    // var response = await http.get(
-    //   url,
-    //   headers: {
-    //     'content-type': 'application/json',
-    //     'accept': 'application/json',
-    //     'authorization': 'bearer ${widget.token.token}',
-    //   },
-    // );
-
     setState(() {
       _showLoader = false;
     });
-
-    // var body = response.body;
-    // var decodedJson = jsonDecode(body);
-    // if (decodedJson != null) {
-    //   for (var item in decodedJson) {
-    //     _procedures.add(Procedure.fromJson(item));
-    //   }
-    // }
 
     if (!response.isSuccess) {
       await showAlertDialog(

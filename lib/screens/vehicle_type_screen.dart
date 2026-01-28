@@ -28,7 +28,6 @@ class _VehicleTypeScreenState extends State<VehicleTypeScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _description = widget.vehicleType.description;
     _descriptionController.text = _description;

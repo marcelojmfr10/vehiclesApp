@@ -4,7 +4,6 @@ import 'package:vehicles_app/models/response.dart';
 import 'package:vehicles_app/screens/display_picture_screen.dart';
 
 class TakePictureScreen extends StatefulWidget {
-  // const TakePictureScreen({Key? key}) : super(key: key);
   final CameraDescription camera;
 
   TakePictureScreen({required this.camera});
@@ -19,7 +18,6 @@ class _TakePictureScreenState extends State<TakePictureScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _controller = CameraController(widget.camera, ResolutionPreset.low);
     _initializeControllerFuture = _controller.initialize();
@@ -27,7 +25,6 @@ class _TakePictureScreenState extends State<TakePictureScreen> {
 
   @override
   void dispose() {
-    // TODO: implement dispose
     _controller.dispose();
     super.dispose();
   }

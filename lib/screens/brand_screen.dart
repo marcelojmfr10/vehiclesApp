@@ -28,7 +28,6 @@ class _BrandScreenState extends State<BrandScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _description = widget.brand.description;
     _descriptionController.text = _description;

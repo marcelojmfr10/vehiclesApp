@@ -28,7 +28,6 @@ class _ProceduresScreenState extends State<ProceduresScreen> {
 
   @override
   void initState() {
-    // TODO: implement initState
     // se llama cuando la pantalla cambia (cada que la página cargue)
     super.initState();
     _getProcedures();

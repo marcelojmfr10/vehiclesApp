@@ -91,15 +91,7 @@ class _UserInfoScreenState extends State<UserInfoScreen> {
                       height: 100,
                       width: 100,
                     ),
-                  )
-                  // FadeInImage(
-                  //   placeholder: AssetImage('assets/vehicles_logo.jpg'),
-                  //   image: NetworkImage(_user.imageFullPath),
-                  //   width: 100,
-                  //   height: 100,
-                  //   fit: BoxFit.cover,
-                  // ),
-                  ),
+                  )),
               Positioned(
                   bottom: 0,
                   left: 60,
@@ -393,12 +385,6 @@ class _UserInfoScreenState extends State<UserInfoScreen> {
                         width: 80,
                       ),
                     ),
-                    // FadeInImage(
-                    //     placeholder: AssetImage('assets/vehicles_logo.jpg'),
-                    //     image: NetworkImage(e.imageFullPath),
-                    //     width: 80,
-                    //     height: 80,
-                    //     fit: BoxFit.cover),
                     Expanded(
                         child: Container(
                             margin: EdgeInsets.symmetric(horizontal: 10),
