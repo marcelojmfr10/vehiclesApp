@@ -1,349 +1,122 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:vehicles_app/models/brand.dart';
-import 'package:vehicles_app/models/document_type.dart';
-import 'package:vehicles_app/models/history.dart';
-import 'package:vehicles_app/models/procedure.dart';
 
-import 'package:vehicles_app/models/response.dart';
+import 'package:http/http.dart' as http;
 import 'package:vehicles_app/models/token.dart';
-import 'package:vehicles_app/models/user.dart';
-import 'package:vehicles_app/models/vehicle.dart';
-import 'package:vehicles_app/models/vehicle_type.dart';
+
 import 'constants.dart';
 
+class ApiException implements Exception {
+  ApiException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class ApiHelper {
-  static Future<Response> getProcedures(Token token) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
+  ApiHelper({required this.client, required this.isOnline});
 
-    var url = Uri.parse('${Constants.apiUrl}/api/Procedures');
-    var response = await http.get(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
+  final http.Client client;
+  final Future<bool> Function() isOnline;
+
+  /// Returns the raw body so the caller can persist it.
+  Future<String> login(String email, String password) async {
+    final response = await _send(
+      'POST',
+      '/api/Account/CreateToken',
+      body: {'userName': email, 'password': password},
     );
-
-    var body = response.body;
     if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: body);
+      throw ApiException('Email o contraseña incorrectos');
     }
-    List<Procedure> list = [];
-    var decodedJson = jsonDecode(body);
-    if (decodedJson != null) {
-      for (var item in decodedJson) {
-        list.add(Procedure.fromJson(item));
-      }
-    }
-
-    return Response(isSuccess: true, result: list);
+    return response.body;
   }
 
-  static Future<Response> getVehicle(Token token, String id) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
-
-    var url = Uri.parse('${Constants.apiUrl}/api/Vehicles/$id');
-    var response = await http.get(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-    );
-
-    var body = response.body;
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: body);
-    }
-
-    var decodedJson = jsonDecode(body);
-    return Response(isSuccess: true, result: Vehicle.fromJson(decodedJson));
+  Future<List<T>> getList<T>(
+    String path,
+    T Function(Map<String, dynamic>) fromJson,
+    Token token,
+  ) async {
+    final body = _check(await _send('GET', path, token: token)).body;
+    final decoded = body.isEmpty ? null : jsonDecode(body);
+    return [
+      for (final item in (decoded ?? []) as List)
+        fromJson(item as Map<String, dynamic>),
+    ];
   }
 
-  static Future<Response> getHistory(Token token, String id) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
-
-    var url = Uri.parse('${Constants.apiUrl}/api/Histories/$id');
-    var response = await http.get(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-    );
-
-    var body = response.body;
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: body);
-    }
-
-    var decodedJson = jsonDecode(body);
-    return Response(isSuccess: true, result: History.fromJson(decodedJson));
+  Future<T> getOne<T>(
+    String path,
+    T Function(Map<String, dynamic>) fromJson,
+    Token token,
+  ) async {
+    final response = _check(await _send('GET', path, token: token));
+    return fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
-  static Future<Response> getBrands(Token token) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
-
-    var url = Uri.parse('${Constants.apiUrl}/api/Brands');
-    var response = await http.get(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-    );
-
-    var body = response.body;
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: body);
-    }
-    List<Brand> list = [];
-    var decodedJson = jsonDecode(body);
-    if (decodedJson != null) {
-      for (var item in decodedJson) {
-        list.add(Brand.fromJson(item));
-      }
-    }
-
-    return Response(isSuccess: true, result: list);
+  Future<void> post(String path, Map<String, dynamic> body, Token token) async {
+    _check(await _send('POST', path, body: body, token: token));
   }
 
-  static Future<Response> getDocumentTypes(Token token) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
-
-    var url = Uri.parse('${Constants.apiUrl}/api/DocumentTypes');
-    var response = await http.get(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-    );
-
-    var body = response.body;
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: body);
-    }
-    List<DocumentType> list = [];
-    var decodedJson = jsonDecode(body);
-    if (decodedJson != null) {
-      for (var item in decodedJson) {
-        list.add(DocumentType.fromJson(item));
-      }
-    }
-
-    return Response(isSuccess: true, result: list);
+  Future<void> put(
+    String path,
+    Object id,
+    Map<String, dynamic> body,
+    Token token,
+  ) async {
+    _check(await _send('PUT', '$path/$id', body: body, token: token));
   }
 
-  static Future<Response> getVehicleTypes(Token token) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
-
-    var url = Uri.parse('${Constants.apiUrl}/api/VehicleTypes');
-    var response = await http.get(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-    );
-
-    var body = response.body;
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: body);
-    }
-    List<VehicleType> list = [];
-    var decodedJson = jsonDecode(body);
-    if (decodedJson != null) {
-      for (var item in decodedJson) {
-        list.add(VehicleType.fromJson(item));
-      }
-    }
-
-    return Response(isSuccess: true, result: list);
+  Future<void> delete(String path, Object id, Token token) async {
+    _check(await _send('DELETE', '$path/$id', token: token));
   }
 
-  static Future<Response> getUsers(Token token) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
-
-    var url = Uri.parse('${Constants.apiUrl}/api/Users');
-    var response = await http.get(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
+  http.Response _check(http.Response response) {
+    if (response.statusCode < 400) return response;
+    throw ApiException(
+      response.body.isEmpty
+          ? 'Error del servidor (${response.statusCode}).'
+          : _plain(response.body),
     );
-
-    var body = response.body;
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: body);
-    }
-    List<User> list = [];
-    var decodedJson = jsonDecode(body);
-    if (decodedJson != null) {
-      for (var item in decodedJson) {
-        list.add(User.fromJson(item));
-      }
-    }
-
-    return Response(isSuccess: true, result: list);
   }
 
-  static Future<Response> getUser(Token token, String id) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
+  String _plain(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      return decoded is String ? decoded : body;
+    } on FormatException {
+      return body;
     }
-
-    var url = Uri.parse('${Constants.apiUrl}/api/Users/$id');
-    var response = await http.get(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-    );
-
-    var body = response.body;
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: body);
-    }
-
-    var decodedJson = jsonDecode(body);
-    return Response(isSuccess: true, result: User.fromJson(decodedJson));
   }
 
-  static Future<Response> put(String controller, String id,
-      Map<String, dynamic> request, Token token) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
+  Future<http.Response> _send(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    Token? token,
+  }) async {
+    if (token != null &&
+        !DateTime.parse(token.expiration).isAfter(DateTime.now())) {
+      throw ApiException(
+        'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema',
+      );
+    }
+    if (!await isOnline()) {
+      throw ApiException('Verifica que estés conectado a internet.');
     }
 
-    var url = Uri.parse('${Constants.apiUrl}$controller$id');
-    var response = await http.put(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-      body: jsonEncode(request),
-    );
+    final request = http.Request(method, Uri.parse('${Constants.apiUrl}$path'));
+    request.headers.addAll({
+      'content-type': 'application/json',
+      'accept': 'application/json',
+      if (token != null) 'authorization': 'bearer ${token.token}',
+    });
+    if (body != null) request.body = jsonEncode(body);
 
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: response.body);
+    try {
+      return await http.Response.fromStream(await client.send(request));
+    } on http.ClientException {
+      throw ApiException('No fue posible conectar con el servidor.');
     }
-
-    return Response(isSuccess: true);
-  }
-
-  static Future<Response> post(
-      String controller, Map<String, dynamic> request, Token token) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
-
-    var url = Uri.parse('${Constants.apiUrl}$controller');
-    var response = await http.post(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-      body: jsonEncode(request),
-    );
-
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: response.body);
-    }
-
-    return Response(isSuccess: true);
-  }
-
-  static Future<Response> delete(
-      String controller, String id, Token token) async {
-    if (!_validToken(token)) {
-      return Response(
-          isSuccess: false,
-          message:
-              'Sus credenciales se han vencido, por favor cierre sesión y vuelva a ingresar al sistema');
-    }
-
-    var url = Uri.parse('${Constants.apiUrl}$controller$id');
-    var response = await http.delete(
-      url,
-      headers: {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        'authorization': 'bearer ${token.token}',
-      },
-    );
-
-    if (response.statusCode >= 400) {
-      return Response(isSuccess: false, message: response.body);
-    }
-
-    return Response(isSuccess: true);
-  }
-
-  static bool _validToken(Token token) {
-    if (DateTime.parse(token.expiration).isAfter(DateTime.now())) {
-      return true;
-    }
-
-    return false;
   }
 }

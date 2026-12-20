@@ -1,68 +1,46 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:vehicles_app/models/response.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vehicles_app/components/common.dart';
+import 'package:vehicles_app/providers/camera_provider.dart';
 import 'package:vehicles_app/screens/display_picture_screen.dart';
 
-class TakePictureScreen extends StatefulWidget {
-  final CameraDescription camera;
-
-  TakePictureScreen({required this.camera});
-
-  @override
-  _TakePictureScreenState createState() => _TakePictureScreenState();
-}
-
-class _TakePictureScreenState extends State<TakePictureScreen> {
-  late CameraController _controller;
-  late Future<void> _initializeControllerFuture;
+/// Pops the accepted picture as an XFile.
+class TakePictureScreen extends ConsumerWidget {
+  const TakePictureScreen({super.key});
 
   @override
-  void initState() {
-    super.initState();
-    _controller = CameraController(widget.camera, ResolutionPreset.low);
-    _initializeControllerFuture = _controller.initialize();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final camera = ref.watch(cameraProvider);
     return Scaffold(
-      appBar: AppBar(title: Text('Tomar Foto')),
-      body: FutureBuilder<void>(
-        future: _initializeControllerFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done) {
-            return CameraPreview(_controller);
-          } else {
-            return Center(
-              child: CircularProgressIndicator(),
-            );
-          }
-        },
+      appBar: AppBar(title: const Text('Tomar Foto')),
+      body: AsyncView<CameraController>(
+        value: camera,
+        onRetry: () => ref.invalidate(cameraProvider),
+        builder: CameraPreview.new,
       ),
-      floatingActionButton: FloatingActionButton(
-        child: Icon(Icons.camera_alt),
-        onPressed: () async {
-          try {
-            await _initializeControllerFuture;
-            final image = await _controller.takePicture();
-            Response? response = await Navigator.of(context).push(
-                MaterialPageRoute(
-                    builder: (context) => DisplayPictureScreen(image: image)));
-
-            if (response != null) {
-              Navigator.pop(context, response);
-            }
-          } catch (e) {
-            print(e);
-          }
-        },
-      ),
+      floatingActionButton: camera.value == null
+          ? null
+          : FloatingActionButton(
+              onPressed: () => _shoot(context, camera.value!),
+              child: const Icon(Icons.camera_alt),
+            ),
     );
+  }
+
+  Future<void> _shoot(BuildContext context, CameraController camera) async {
+    try {
+      // Ignore taps while the previous shot is still being written.
+      if (camera.value.isTakingPicture) return;
+      final image = await camera.takePicture();
+      if (!context.mounted) return;
+      final accepted = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => DisplayPictureScreen(image: image)),
+      );
+      if (accepted == true && context.mounted) Navigator.pop(context, image);
+    } on CameraException catch (e) {
+      if (context.mounted) await showError(context, e.description ?? e.code);
+    }
   }
 }

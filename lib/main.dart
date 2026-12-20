@@ -1,62 +1,30 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-import 'package:vehicles_app/models/token.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vehicles_app/providers/auth_provider.dart';
 import 'package:vehicles_app/screens/home_screen.dart';
 import 'package:vehicles_app/screens/login_screen.dart';
 import 'package:vehicles_app/screens/wait_screen.dart';
 
-void main() => runApp(MyApp());
+void main() => runApp(
+  // No automatic retries: errors are shown with a "Reintentar" button.
+  ProviderScope(retry: (_, _) => null, child: const MyApp()),
+);
 
-class MyApp extends StatefulWidget {
-  MyApp({Key? key}) : super(key: key);
-
-  @override
-  _MyAppState createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  bool _isLoading = true;
-  bool _showLoginPage = true;
-  late Token _token;
+class MyApp extends ConsumerWidget {
+  const MyApp({super.key});
 
   @override
-  void initState() {
-    super.initState();
-    _getHome();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
     return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Vehicles App',
-        home: _isLoading
-            ? WaitScreen()
-            : _showLoginPage
-                ? LoginScreen()
-                : HomeScreen(
-                    token: _token,
-                  ));
-  }
-
-  void _getHome() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    bool isRemembered = prefs.getBool('isRemembered') ?? false;
-    if (isRemembered) {
-      String? userBody = prefs.getString('userBody');
-      if (userBody != null) {
-        var decodedJson = jsonDecode(userBody);
-        _token = Token.fromJson(decodedJson);
-        if (DateTime.parse(_token.expiration).isAfter(DateTime.now())) {
-          _showLoginPage = false;
-        }
-      }
-    }
-
-    _isLoading = false;
-    setState(() {});
+      debugShowCheckedModeBanner: false,
+      title: 'Vehicles App',
+      theme: ThemeData(useMaterial3: false, primarySwatch: Colors.blue),
+      home: auth.isLoading && !auth.hasValue
+          ? const WaitScreen()
+          : auth.value == null
+          ? const LoginScreen()
+          : const HomeScreen(),
+    );
   }
 }

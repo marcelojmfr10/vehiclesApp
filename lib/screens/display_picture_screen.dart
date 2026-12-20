@@ -2,61 +2,48 @@ import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:vehicles_app/models/response.dart';
+import 'package:vehicles_app/components/common.dart';
 
-class DisplayPictureScreen extends StatefulWidget {
+/// Pops true when the picture is accepted.
+class DisplayPictureScreen extends StatelessWidget {
+  const DisplayPictureScreen({super.key, required this.image});
+
   final XFile image;
 
-  DisplayPictureScreen({required this.image});
-
-  @override
-  _DisplayPictureScreenState createState() => _DisplayPictureScreenState();
-}
-
-class _DisplayPictureScreenState extends State<DisplayPictureScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Vista previa de la foto'),
-      ),
+      appBar: AppBar(title: const Text('Vista previa de la foto')),
       body: Column(
         children: [
-          Image.file(File(widget.image.path),
-              width: MediaQuery.of(context).size.width, fit: BoxFit.cover),
-          Container(
-              margin: EdgeInsets.all(10),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                      child: ElevatedButton(
-                          onPressed: () {
-                            Response response =
-                                Response(isSuccess: true, result: widget.image);
-                            Navigator.pop(context, response);
-                          },
-                          style: ButtonStyle(backgroundColor:
-                              MaterialStateProperty.resolveWith<Color>(
-                                  (Set<MaterialState> states) {
-                            return Color(0xFF120E43);
-                          })),
-                          child: Text('Usar Foto'))),
-                  SizedBox(
-                    width: 10,
+          Expanded(
+            child: Image.file(
+              File(image.path),
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ActionButton(
+                    'Usar Foto',
+                    onPressed: () => Navigator.pop(context, true),
                   ),
-                  Expanded(
-                      child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                          style: ButtonStyle(backgroundColor:
-                              MaterialStateProperty.resolveWith<Color>(
-                                  (Set<MaterialState> states) {
-                            return Color(0xFFE03B8B);
-                          })),
-                          child: Text('Volver a tomar')))
-                ],
-              ))
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ActionButton(
+                    'Volver a tomar',
+                    color: secondaryColor,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

@@ -3,8 +3,11 @@ class VehiclePhoto {
   String imageId = '';
   String imageFullPath = '';
 
-  VehiclePhoto(
-      {required this.id, required this.imageId, required this.imageFullPath});
+  VehiclePhoto({
+    required this.id,
+    required this.imageId,
+    required this.imageFullPath,
+  });
 
   VehiclePhoto.fromJson(Map<String, dynamic> json) {
     id = json['id'];
@@ -13,10 +16,10 @@ class VehiclePhoto {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['imageId'] = this.imageId;
-    data['imageFullPath'] = this.imageFullPath;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['imageId'] = imageId;
+    data['imageFullPath'] = imageFullPath;
     return data;
   }
 }

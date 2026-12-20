@@ -5,21 +5,22 @@ class Token {
   String token = '';
   String expiration = '';
   User user = User(
-      firstName: '',
-      lastName: '',
-      documentType: DocumentType(id: 0, description: ''),
-      document: '',
-      address: '',
-      imageId: '',
-      imageFullPath: '',
-      userType: 0,
-      fullName: '',
-      id: '',
-      userName: '',
-      email: '',
-      phoneNumber: '',
-      vehicles: [],
-      vehiclesCount: 0);
+    firstName: '',
+    lastName: '',
+    documentType: DocumentType(id: 0, description: ''),
+    document: '',
+    address: '',
+    imageId: '',
+    imageFullPath: '',
+    userType: 0,
+    fullName: '',
+    id: '',
+    userName: '',
+    email: '',
+    phoneNumber: '',
+    vehicles: [],
+    vehiclesCount: 0,
+  );
 
   Token({required this.token, required this.expiration, required this.user});
 
@@ -30,10 +31,10 @@ class Token {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['token'] = this.token;
-    data['expiration'] = this.expiration;
-    data['user'] = this.user.toJson();
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['token'] = token;
+    data['expiration'] = expiration;
+    data['user'] = user.toJson();
     return data;
   }
 }

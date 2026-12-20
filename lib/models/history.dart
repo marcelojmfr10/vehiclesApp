@@ -12,17 +12,18 @@ class History {
   double totalSpareParts = 0;
   double total = 0;
 
-  History(
-      {required this.id,
-      required this.date,
-      required this.dateLocal,
-      required this.mileage,
-      required this.remarks,
-      required this.details,
-      required this.detailsCount,
-      required this.totalLabor,
-      required this.totalSpareParts,
-      required this.total});
+  History({
+    required this.id,
+    required this.date,
+    required this.dateLocal,
+    required this.mileage,
+    required this.remarks,
+    required this.details,
+    required this.detailsCount,
+    required this.totalLabor,
+    required this.totalSpareParts,
+    required this.total,
+  });
 
   History.fromJson(Map<String, dynamic> json) {
     id = json['id'];
@@ -33,7 +34,7 @@ class History {
     if (json['details'] != null) {
       details = [];
       json['details'].forEach((v) {
-        details.add(new Detail.fromJson(v));
+        details.add(Detail.fromJson(v));
       });
     }
     detailsCount = json['detailsCount'];
@@ -43,17 +44,17 @@ class History {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['date'] = this.date;
-    data['dateLocal'] = this.dateLocal;
-    data['mileage'] = this.mileage;
-    data['remarks'] = this.remarks;
-    data['details'] = this.details.map((v) => v.toJson()).toList();
-    data['detailsCount'] = this.detailsCount;
-    data['totalLabor'] = this.totalLabor;
-    data['totalSpareParts'] = this.totalSpareParts;
-    data['total'] = this.total;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['date'] = date;
+    data['dateLocal'] = dateLocal;
+    data['mileage'] = mileage;
+    data['remarks'] = remarks;
+    data['details'] = details.map((v) => v.toJson()).toList();
+    data['detailsCount'] = detailsCount;
+    data['totalLabor'] = totalLabor;
+    data['totalSpareParts'] = totalSpareParts;
+    data['total'] = total;
     return data;
   }
 }

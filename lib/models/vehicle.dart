@@ -18,20 +18,21 @@ class Vehicle {
   List<History> histories = [];
   int historiesCount = 0;
 
-  Vehicle(
-      {required this.id,
-      required this.vehicleType,
-      required this.brand,
-      required this.model,
-      required this.plaque,
-      required this.line,
-      required this.color,
-      required this.remarks,
-      required this.vehiclePhotos,
-      required this.vehiclePhotosCount,
-      required this.imageFullPath,
-      required this.histories,
-      required this.historiesCount});
+  Vehicle({
+    required this.id,
+    required this.vehicleType,
+    required this.brand,
+    required this.model,
+    required this.plaque,
+    required this.line,
+    required this.color,
+    required this.remarks,
+    required this.vehiclePhotos,
+    required this.vehiclePhotosCount,
+    required this.imageFullPath,
+    required this.histories,
+    required this.historiesCount,
+  });
 
   Vehicle.fromJson(Map<String, dynamic> json) {
     id = json['id'];
@@ -45,7 +46,7 @@ class Vehicle {
     if (json['vehiclePhotos'] != null) {
       vehiclePhotos = [];
       json['vehiclePhotos'].forEach((v) {
-        vehiclePhotos.add(new VehiclePhoto.fromJson(v));
+        vehiclePhotos.add(VehiclePhoto.fromJson(v));
       });
     }
     vehiclePhotosCount = json['vehiclePhotosCount'];
@@ -53,27 +54,27 @@ class Vehicle {
     if (json['histories'] != null) {
       histories = [];
       json['histories'].forEach((v) {
-        histories.add(new History.fromJson(v));
+        histories.add(History.fromJson(v));
       });
     }
     historiesCount = json['historiesCount'];
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['vehicleType'] = this.vehicleType.toJson();
-    data['brand'] = this.brand.toJson();
-    data['model'] = this.model;
-    data['plaque'] = this.plaque;
-    data['line'] = this.line;
-    data['color'] = this.color;
-    data['remarks'] = this.remarks;
-    data['vehiclePhotos'] = this.vehiclePhotos.map((v) => v.toJson()).toList();
-    data['vehiclePhotosCount'] = this.vehiclePhotosCount;
-    data['imageFullPath'] = this.imageFullPath;
-    data['histories'] = this.histories.map((v) => v.toJson()).toList();
-    data['historiesCount'] = this.historiesCount;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['vehicleType'] = vehicleType.toJson();
+    data['brand'] = brand.toJson();
+    data['model'] = model;
+    data['plaque'] = plaque;
+    data['line'] = line;
+    data['color'] = color;
+    data['remarks'] = remarks;
+    data['vehiclePhotos'] = vehiclePhotos.map((v) => v.toJson()).toList();
+    data['vehiclePhotosCount'] = vehiclePhotosCount;
+    data['imageFullPath'] = imageFullPath;
+    data['histories'] = histories.map((v) => v.toJson()).toList();
+    data['historiesCount'] = historiesCount;
     return data;
   }
 }

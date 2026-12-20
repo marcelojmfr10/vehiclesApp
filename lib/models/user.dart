@@ -49,7 +49,7 @@ class User {
     if (json['vehicles'] != null) {
       vehicles = [];
       json['vehicles'].forEach((v) {
-        vehicles.add(new Vehicle.fromJson(v));
+        vehicles.add(Vehicle.fromJson(v));
       });
     }
     vehiclesCount = json['vehiclesCount'];
@@ -60,22 +60,22 @@ class User {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['firstName'] = this.firstName;
-    data['lastName'] = this.lastName;
-    data['documentType'] = this.documentType.toJson();
-    data['document'] = this.document;
-    data['address'] = this.address;
-    data['imageId'] = this.imageId;
-    data['imageFullPath'] = this.imageFullPath;
-    data['userType'] = this.userType;
-    data['fullName'] = this.fullName;
-    data['vehicles'] = this.vehicles.map((v) => v.toJson()).toList();
-    data['vehiclesCount'] = this.vehiclesCount;
-    data['id'] = this.id;
-    data['userName'] = this.userName;
-    data['email'] = this.email;
-    data['phoneNumber'] = this.phoneNumber;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['firstName'] = firstName;
+    data['lastName'] = lastName;
+    data['documentType'] = documentType.toJson();
+    data['document'] = document;
+    data['address'] = address;
+    data['imageId'] = imageId;
+    data['imageFullPath'] = imageFullPath;
+    data['userType'] = userType;
+    data['fullName'] = fullName;
+    data['vehicles'] = vehicles.map((v) => v.toJson()).toList();
+    data['vehiclesCount'] = vehiclesCount;
+    data['id'] = id;
+    data['userName'] = userName;
+    data['email'] = email;
+    data['phoneNumber'] = phoneNumber;
     return data;
   }
 }
