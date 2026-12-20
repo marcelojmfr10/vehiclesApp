@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 class LoaderComponent extends StatelessWidget {
-  final String text;
+  const LoaderComponent({super.key, this.text = 'Por favor espere...'});
 
-  LoaderComponent({this.text = ''});
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -12,18 +12,15 @@ class LoaderComponent extends StatelessWidget {
         width: 200,
         height: 100,
         decoration: BoxDecoration(
-            color: Colors.yellow[300], borderRadius: BorderRadius.circular(10)),
+          color: Colors.yellow[300],
+          borderRadius: BorderRadius.circular(10),
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(
-              height: 20,
-            ),
-            Text(
-              text,
-              style: TextStyle(fontSize: 20),
-            ),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 20),
+            Text(text, style: const TextStyle(fontSize: 18)),
           ],
         ),
       ),

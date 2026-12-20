@@ -8,13 +8,14 @@ class Detail {
   double totalPrice = 0;
   String? remarks = '';
 
-  Detail(
-      {required this.id,
-      required this.procedure,
-      required this.laborPrice,
-      required this.sparePartsPrice,
-      required this.totalPrice,
-      required this.remarks});
+  Detail({
+    required this.id,
+    required this.procedure,
+    required this.laborPrice,
+    required this.sparePartsPrice,
+    required this.totalPrice,
+    required this.remarks,
+  });
 
   Detail.fromJson(Map<String, dynamic> json) {
     id = json['id'];
@@ -26,13 +27,13 @@ class Detail {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['procedure'] = this.procedure.toJson();
-    data['laborPrice'] = this.laborPrice;
-    data['sparePartsPrice'] = this.sparePartsPrice;
-    data['totalPrice'] = this.totalPrice;
-    data['remarks'] = this.remarks;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['procedure'] = procedure.toJson();
+    data['laborPrice'] = laborPrice;
+    data['sparePartsPrice'] = sparePartsPrice;
+    data['totalPrice'] = totalPrice;
+    data['remarks'] = remarks;
     return data;
   }
 }

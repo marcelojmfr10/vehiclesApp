@@ -7,7 +7,6 @@ environment:
   sdk: ^3.13.0
 
 dependencies:
-  adaptive_dialog: ^3.0.1
   cached_network_image: ^4.1.2
   camera: ^0.12.2
   carousel_slider: ^5.1.2

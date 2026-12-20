@@ -1,711 +1,205 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:adaptive_dialog/adaptive_dialog.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:camera/camera.dart';
-import 'package:connectivity/connectivity.dart';
-import 'package:email_validator/email_validator.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-
-import 'package:vehicles_app/components/loader_component.dart';
-import 'package:vehicles_app/helpers/api_helper.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vehicles_app/components/common.dart';
+import 'package:vehicles_app/helpers/validators.dart';
 import 'package:vehicles_app/models/document_type.dart';
-import 'package:vehicles_app/models/response.dart';
-import 'package:vehicles_app/models/token.dart';
 import 'package:vehicles_app/models/user.dart';
-import 'package:vehicles_app/screens/take_picture_screen.dart';
+import 'package:vehicles_app/providers/api_provider.dart';
+import 'package:vehicles_app/providers/auth_provider.dart';
+import 'package:vehicles_app/providers/data_providers.dart';
+import 'package:vehicles_app/providers/form_provider.dart';
 
-class UserScreen extends StatefulWidget {
-  final Token token;
+/// Creates a user (empty id), edits one, or edits the own profile.
+/// Pops true when the user was deleted.
+class UserScreen extends ConsumerWidget {
+  const UserScreen({super.key, required this.user});
+
   final User user;
 
-  UserScreen({required this.token, required this.user});
+  String get _formId => 'user:${user.id}';
+  bool get _isNew => user.id.isEmpty;
 
   @override
-  _UserScreenState createState() => _UserScreenState();
-}
-
-class _UserScreenState extends State<UserScreen> {
-  bool _showLoader = false;
-  bool _photoChanged = false;
-  late XFile _image;
-
-  String _firstName = '';
-  String _firstNameError = '';
-  bool _firstNameShowError = false;
-  TextEditingController _firstNameController = TextEditingController();
-
-  String _lastName = '';
-  String _lastNameError = '';
-  bool _lastNameShowError = false;
-  TextEditingController _lastNameController = TextEditingController();
-
-  int _documentTypeId = 0;
-  String _documentTypeIdError = '';
-  bool _documentTypeIdShowError = false;
-  List<DocumentType> _documentTypes = [];
-
-  String _document = '';
-  String _documentError = '';
-  bool _documentShowError = false;
-  TextEditingController _documentController = TextEditingController();
-
-  String _address = '';
-  String _addressError = '';
-  bool _addressShowError = false;
-  TextEditingController _addressController = TextEditingController();
-
-  String _email = '';
-  String _emailError = '';
-  bool _emailShowError = false;
-  TextEditingController _emailController = TextEditingController();
-
-  String _phoneNumber = '';
-  String _phoneNumberError = '';
-  bool _phoneNumberShowError = false;
-  TextEditingController _phoneNumberController = TextEditingController();
-
-  @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-
-    _getDocumentTypes();
-    _loadFieldValues();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-            widget.user.id.isEmpty ? 'Nuevo usuario' : widget.user.fullName),
-      ),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            child: Column(children: <Widget>[
-              _showPhoto(),
-              _showFirstName(),
-              _showLastName(),
-              _showDocumentType(),
-              _showDocument(),
-              _showEmail(),
-              _showAddress(),
-              _showPhoneNumber(),
-              _showButtons(),
-            ]),
-          ),
-          _showLoader
-              ? LoaderComponent(text: 'Por favor espere...')
-              : Container(),
-        ],
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isSelf = ref.watch(authProvider).value?.user.id == user.id;
+    return FormScaffold(
+      formId: _formId,
+      title: _isNew ? 'Nuevo usuario' : user.fullName,
+      children: [
+        PhotoField(formId: _formId, url: _isNew ? null : user.imageFullPath),
+        _field(
+          'firstName',
+          'Nombres',
+          'Ingresa nombres',
+          Icons.person,
+          user.firstName,
+        ),
+        _field(
+          'lastName',
+          'Apellidos',
+          'Ingresa apellidos',
+          Icons.person,
+          user.lastName,
+        ),
+        FormDropdown<DocumentType>(
+          formId: _formId,
+          field: 'documentTypeId',
+          items: ref.watch(documentTypesProvider),
+          idOf: (e) => e.id,
+          nameOf: (e) => e.description,
+          initial: user.documentType.id,
+          label: 'Tipo documento',
+          placeholder: 'Seleccione un tipo de documento...',
+          loading: 'Cargando tipos de documentos...',
+        ),
+        _field(
+          'document',
+          'Documento',
+          'Ingresa el documento',
+          Icons.assignment_ind,
+          user.document,
+        ),
+        _field(
+          'email',
+          'Email',
+          'Ingresa el email',
+          Icons.email,
+          user.email,
+          keyboardType: TextInputType.emailAddress,
+          enabled: _isNew,
+        ),
+        _field(
+          'address',
+          'Dirección',
+          'Ingresa la dirección',
+          Icons.home,
+          user.address,
+          keyboardType: TextInputType.streetAddress,
+        ),
+        _field(
+          'phoneNumber',
+          'Teléfono',
+          'Ingresa el teléfono',
+          Icons.phone,
+          user.phoneNumber,
+          keyboardType: TextInputType.phone,
+        ),
+        SaveDeleteButtons(
+          onSave: () => _save(context, ref),
+          onDelete: _isNew || isSelf ? null : () => _delete(context, ref),
+        ),
+      ],
     );
   }
 
-  Widget _showFirstName() {
-    return Container(
-      padding: EdgeInsets.all(10),
-      child: TextField(
-        autofocus: true,
-        controller: _firstNameController,
-        decoration: InputDecoration(
-            hintText: 'Ingresa nombres',
-            labelText: 'Nombres',
-            errorText: _firstNameShowError ? _firstNameError : null,
-            suffixIcon: Icon(Icons.person),
-            border:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-        onChanged: (value) {
-          _firstName = value;
-        },
+  Widget _field(
+    String field,
+    String label,
+    String hint,
+    IconData icon,
+    String initial, {
+    TextInputType? keyboardType,
+    bool enabled = true,
+  }) => FormTextField(
+    formId: _formId,
+    field: field,
+    label: label,
+    hint: hint,
+    icon: icon,
+    initial: initial,
+    keyboardType: keyboardType,
+    enabled: enabled,
+  );
+
+  Future<void> _save(BuildContext context, WidgetRef ref) async {
+    final form = ref.read(formControllerProvider(_formId).notifier);
+    final data = ref.read(formControllerProvider(_formId));
+    final firstName = data.get('firstName', user.firstName);
+    final lastName = data.get('lastName', user.lastName);
+    final documentTypeId = data.get('documentTypeId', user.documentType.id);
+    final document = data.get('document', user.document);
+    final email = data.get('email', user.email);
+    final address = data.get('address', user.address);
+    final phoneNumber = data.get('phoneNumber', user.phoneNumber);
+
+    if (!form.validate({
+      'firstName': Validators.required(
+        firstName,
+        'Debes ingresar al menos un nombre.',
       ),
+      'lastName': Validators.required(
+        lastName,
+        'Debes ingresar al menos un apellido.',
+      ),
+      'documentTypeId': documentTypeId == 0
+          ? 'Debes seleccionar el tipo de documento.'
+          : null,
+      'document': Validators.required(
+        document,
+        'Debes ingresar el número de documento.',
+      ),
+      'email': Validators.email(email),
+      'address': Validators.required(address, 'Debes ingresar una dirección.'),
+      'phoneNumber': Validators.required(
+        phoneNumber,
+        'Debes ingresar un teléfono.',
+      ),
+    })) {
+      return;
+    }
+
+    final photo = data.values[PhotoField.field] as XFile?;
+    final ok = await runAction(context, form, () async {
+      final request = <String, dynamic>{
+        if (!_isNew) 'id': user.id,
+        'firstName': firstName,
+        'lastName': lastName,
+        'documentTypeId': documentTypeId,
+        'document': document,
+        'email': email,
+        'userName': email,
+        'address': address,
+        'phoneNumber': phoneNumber,
+        // byte[] on the backend: null when there is no new photo.
+        'image': photo == null ? null : base64Encode(await photo.readAsBytes()),
+      };
+      final api = ref.read(apiHelperProvider);
+      final token = ref.read(sessionTokenProvider);
+      if (_isNew) {
+        await api.post('/api/Users', request, token);
+      } else {
+        await api.put('/api/Users', user.id, request, token);
+        ref.invalidate(userProvider(user.id));
+        if (token.user.id == user.id) {
+          await ref.read(authProvider.notifier).refreshUser();
+        }
+      }
+      ref.invalidate(usersProvider);
+    });
+    if (ok && context.mounted) Navigator.pop(context);
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    if (!await confirm(
+          context,
+          '¿Estás seguro de querer borrar el registro?',
+        ) ||
+        !context.mounted) {
+      return;
+    }
+    final ok = await runAction(
+      context,
+      ref.read(formControllerProvider(_formId).notifier),
+      () async {
+        await ref
+            .read(apiHelperProvider)
+            .delete('/api/Users', user.id, ref.read(sessionTokenProvider));
+        ref.invalidate(usersProvider);
+      },
     );
-  }
-
-  Widget _showButtons() {
-    return Container(
-      margin: EdgeInsets.only(left: 10, right: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: <Widget>[
-          Expanded(
-              child: ElevatedButton(
-                  onPressed: () => _save(),
-                  style: ButtonStyle(backgroundColor:
-                      MaterialStateProperty.resolveWith<Color>(
-                          (Set<MaterialState> states) {
-                    return Color(0xFF120E43);
-                  })),
-                  child: Text('Guardar'))),
-          widget.user.id.isEmpty
-              ? Container()
-              : SizedBox(
-                  width: 20,
-                ),
-          widget.user.id.isEmpty
-              ? Container()
-              : Expanded(
-                  child: ElevatedButton(
-                      onPressed: () => _confirmDelete(),
-                      style: ButtonStyle(backgroundColor:
-                          MaterialStateProperty.resolveWith<Color>(
-                              (Set<MaterialState> states) {
-                        return Color(0xFFB4161B);
-                      })),
-                      child: Text('Borrar')),
-                ),
-        ],
-      ),
-    );
-  }
-
-  void _save() {
-    if (!_validateFields()) {
-      return;
-    }
-
-    widget.user.id.isEmpty ? _addRecord() : _saveRecord();
-  }
-
-  bool _validateFields() {
-    bool isValid = true;
-    if (_firstName.isEmpty) {
-      isValid = false;
-      _firstNameShowError = true;
-      _firstNameError = 'Debes ingresar al menos un nombre.';
-    } else {
-      _firstNameShowError = false;
-    }
-
-    if (_lastName.isEmpty) {
-      isValid = false;
-      _lastNameShowError = true;
-      _lastNameError = 'Debes ingresar al menos un apellido.';
-    } else {
-      _lastNameShowError = false;
-    }
-
-    if (_documentTypeId == 0) {
-      isValid = false;
-      _documentTypeIdShowError = true;
-      _documentTypeIdError = 'Debes seleccionar el tipo de documento.';
-    } else {
-      _documentTypeIdShowError = false;
-    }
-
-    if (_document.isEmpty) {
-      isValid = false;
-      _documentShowError = true;
-      _documentError = 'Debes ingresar el número de documento.';
-    } else {
-      _documentShowError = false;
-    }
-
-    if (_email.isEmpty) {
-      isValid = false;
-      _emailShowError = true;
-      _emailError = 'Debes ingresar un email.';
-    } else if (!EmailValidator.validate(_email)) {
-      isValid = false;
-      _emailShowError = true;
-      _emailError = 'Debes ingresar un email válido.';
-    } else {
-      _emailShowError = false;
-    }
-
-    if (_address.isEmpty) {
-      isValid = false;
-      _addressShowError = true;
-      _addressError = 'Debes ingresar una dirección.';
-    } else {
-      _addressShowError = false;
-    }
-
-    if (_phoneNumber.isEmpty) {
-      isValid = false;
-      _phoneNumberShowError = true;
-      _phoneNumberError = 'Debes ingresar una teléfono.';
-    } else {
-      _phoneNumberShowError = false;
-    }
-
-    setState(() {});
-    return isValid;
-  }
-
-  _addRecord() async {
-    setState(() {
-      _showLoader = true;
-    });
-
-    // validar la conexión a internet
-    var connectivityResult = await Connectivity().checkConnectivity();
-    if (connectivityResult == ConnectivityResult.none) {
-      setState(() {
-        _showLoader = false;
-      });
-
-      await showAlertDialog(
-          context: context,
-          title: 'Error',
-          message: 'Verifica que estés conectado a internet.',
-          actions: <AlertDialogAction>[
-            AlertDialogAction(key: null, label: 'Aceptar')
-          ]);
-
-      return;
-    }
-
-    String base64image = '';
-    if (_photoChanged) {
-      List<int> imageBytes = await _image.readAsBytes();
-      base64image = base64Encode(imageBytes);
-    }
-
-    Map<String, dynamic> request = {
-      'firstName': _firstName,
-      'lastName': _lastName,
-      'documentTypeId': _documentTypeId,
-      'document': _document,
-      'email': _email,
-      'userName': _email,
-      'address': _address,
-      'phoneNumber': _phoneNumber,
-      'image': base64image,
-    };
-
-    Response response =
-        await ApiHelper.post('/api/Users/', request, widget.token);
-
-    setState(() {
-      _showLoader = false;
-    });
-
-    if (!response.isSuccess) {
-      await showAlertDialog(
-          context: context,
-          title: 'Error',
-          message: response.message,
-          actions: <AlertDialogAction>[
-            AlertDialogAction(key: null, label: 'Aceptar')
-          ]);
-      return;
-    }
-
-    Navigator.pop(context, 'yes');
-  }
-
-  _saveRecord() async {
-    setState(() {
-      _showLoader = true;
-    });
-
-    // validar la conexión a internet
-    var connectivityResult = await Connectivity().checkConnectivity();
-    if (connectivityResult == ConnectivityResult.none) {
-      setState(() {
-        _showLoader = false;
-      });
-
-      await showAlertDialog(
-          context: context,
-          title: 'Error',
-          message: 'Verifica que estés conectado a internet.',
-          actions: <AlertDialogAction>[
-            AlertDialogAction(key: null, label: 'Aceptar')
-          ]);
-
-      return;
-    }
-
-    String base64image = '';
-    if (_photoChanged) {
-      List<int> imageBytes = await _image.readAsBytes();
-      base64image = base64Encode(imageBytes);
-    }
-
-    Map<String, dynamic> request = {
-      'id': widget.user.id,
-      'firstName': _firstName,
-      'lastName': _lastName,
-      'documentTypeId': _documentTypeId,
-      'document': _document,
-      'email': _email,
-      'userName': _email,
-      'address': _address,
-      'phoneNumber': _phoneNumber,
-      'image': base64image,
-    };
-
-    Response response = await ApiHelper.put(
-        '/api/Users/', widget.user.id, request, widget.token);
-
-    setState(() {
-      _showLoader = false;
-    });
-
-    if (!response.isSuccess) {
-      await showAlertDialog(
-          context: context,
-          title: 'Error',
-          message: response.message,
-          actions: <AlertDialogAction>[
-            AlertDialogAction(key: null, label: 'Aceptar')
-          ]);
-      return;
-    }
-
-    Navigator.pop(context, 'yes');
-  }
-
-  void _confirmDelete() async {
-    var response = await showAlertDialog(
-        context: context,
-        title: 'Confirmación',
-        message: '¿Estás seguro de querer borrar el registro?',
-        actions: <AlertDialogAction>[
-          AlertDialogAction(key: 'no', label: 'No'),
-          AlertDialogAction(key: 'yes', label: 'Sí')
-        ]);
-
-    if (response == 'yes') {
-      _deleteRecord();
-    }
-  }
-
-  void _deleteRecord() async {
-    setState(() {
-      _showLoader = true;
-    });
-
-    // validar la conexión a internet
-    var connectivityResult = await Connectivity().checkConnectivity();
-    if (connectivityResult == ConnectivityResult.none) {
-      setState(() {
-        _showLoader = false;
-      });
-
-      await showAlertDialog(
-          context: context,
-          title: 'Error',
-          message: 'Verifica que estés conectado a internet.',
-          actions: <AlertDialogAction>[
-            AlertDialogAction(key: null, label: 'Aceptar')
-          ]);
-
-      return;
-    }
-
-    Response response =
-        await ApiHelper.delete('/api/Users/', widget.user.id, widget.token);
-
-    setState(() {
-      _showLoader = false;
-    });
-
-    if (!response.isSuccess) {
-      await showAlertDialog(
-          context: context,
-          title: 'Error',
-          message: response.message,
-          actions: <AlertDialogAction>[
-            AlertDialogAction(key: null, label: 'Aceptar')
-          ]);
-      return;
-    }
-
-    Navigator.pop(context, 'yes');
-  }
-
-  Widget _showPhoto() {
-    return Stack(children: <Widget>[
-      Container(
-        margin: EdgeInsets.only(top: 10),
-        child: widget.user.id.isEmpty && !_photoChanged
-            ? Image(
-                image: AssetImage('assets/noimage.png'),
-                height: 160,
-                width: 160,
-                fit: BoxFit.cover)
-            : ClipRRect(
-                borderRadius: BorderRadius.circular(80),
-                child: _photoChanged
-                    ? Image.file(File(_image.path),
-                        width: 160, height: 160, fit: BoxFit.cover)
-                    : CachedNetworkImage(
-                        imageUrl: widget.user.imageFullPath,
-                        errorWidget: (context, url, error) => Icon(Icons.error),
-                        fit: BoxFit.cover,
-                        height: 160,
-                        width: 160,
-                        placeholder: (context, url) => Image(
-                          image: AssetImage('assets/vehicles_logo.jpg'),
-                          fit: BoxFit.cover,
-                          height: 160,
-                          width: 160,
-                        ),
-                      )),
-      ),
-      Positioned(
-          bottom: 0,
-          left: 100,
-          child: InkWell(
-            onTap: () => _takePicture(),
-            child: ClipRRect(
-                borderRadius: BorderRadius.circular(30),
-                child: Container(
-                    color: Colors.green[50],
-                    height: 60,
-                    width: 60,
-                    child: Icon(Icons.photo_camera,
-                        size: 40, color: Colors.blue))),
-          )),
-      Positioned(
-          bottom: 0,
-          left: 0,
-          child: InkWell(
-            onTap: () => _selectPicture(),
-            child: ClipRRect(
-                borderRadius: BorderRadius.circular(30),
-                child: Container(
-                    color: Colors.green[50],
-                    height: 60,
-                    width: 60,
-                    child: Icon(Icons.image, size: 40, color: Colors.blue))),
-          ))
-    ]);
-  }
-
-  Widget _showLastName() {
-    return Container(
-      padding: EdgeInsets.all(10),
-      child: TextField(
-        controller: _lastNameController,
-        decoration: InputDecoration(
-            hintText: 'Ingresa apellidos',
-            labelText: 'Apellidos',
-            errorText: _lastNameShowError ? _lastNameError : null,
-            suffixIcon: Icon(Icons.person),
-            border:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-        onChanged: (value) {
-          _lastName = value;
-        },
-      ),
-    );
-  }
-
-  Widget _showDocumentType() {
-    return Container(
-        padding: EdgeInsets.all(10),
-        child: _documentTypes.length == 0
-            ? Text('Cargando tipos de documentos...')
-            : DropdownButtonFormField(
-                items: _getComboDocumentTypes(),
-                value: _documentTypeId,
-                onChanged: (option) {
-                  setState(() {
-                    _documentTypeId = option as int;
-                  });
-                },
-                decoration: InputDecoration(
-                    hintText: 'Seleccione un tipo de documento...',
-                    labelText: 'Tipo documento',
-                    errorText:
-                        _documentTypeIdShowError ? _documentTypeIdError : null,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)))));
-  }
-
-  Widget _showDocument() {
-    return Container(
-      padding: EdgeInsets.all(10),
-      child: TextField(
-        controller: _documentController,
-        decoration: InputDecoration(
-            hintText: 'Ingresa el documento',
-            labelText: 'Documento',
-            errorText: _documentShowError ? _documentError : null,
-            suffixIcon: Icon(Icons.assignment_ind),
-            border:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-        onChanged: (value) {
-          _document = value;
-        },
-      ),
-    );
-  }
-
-  Widget _showEmail() {
-    return Container(
-      padding: EdgeInsets.all(10),
-      child: TextField(
-        enabled: widget.user.id.isEmpty,
-        keyboardType: TextInputType.emailAddress,
-        controller: _emailController,
-        decoration: InputDecoration(
-            hintText: 'Ingresa el email',
-            labelText: 'Email',
-            errorText: _emailShowError ? _emailError : null,
-            suffixIcon: Icon(Icons.email),
-            border:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-        onChanged: (value) {
-          _email = value;
-        },
-      ),
-    );
-  }
-
-  Widget _showAddress() {
-    return Container(
-      padding: EdgeInsets.all(10),
-      child: TextField(
-        controller: _addressController,
-        keyboardType: TextInputType.streetAddress,
-        decoration: InputDecoration(
-            hintText: 'Ingresa la dirección',
-            labelText: 'Dirección',
-            errorText: _addressShowError ? _addressError : null,
-            suffixIcon: Icon(Icons.home),
-            border:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-        onChanged: (value) {
-          _address = value;
-        },
-      ),
-    );
-  }
-
-  Widget _showPhoneNumber() {
-    return Container(
-      padding: EdgeInsets.all(10),
-      child: TextField(
-        controller: _phoneNumberController,
-        keyboardType: TextInputType.phone,
-        decoration: InputDecoration(
-            hintText: 'Ingresa el teléfono',
-            labelText: 'Teléfono',
-            errorText: _phoneNumberShowError ? _phoneNumberError : null,
-            suffixIcon: Icon(Icons.phone),
-            border:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-        onChanged: (value) {
-          _phoneNumber = value;
-        },
-      ),
-    );
-  }
-
-  Future<Null> _getDocumentTypes() async {
-    setState(() {
-      _showLoader = true;
-    });
-
-    // validar la conexión a internet
-    var connectivityResult = await Connectivity().checkConnectivity();
-    if (connectivityResult == ConnectivityResult.none) {
-      setState(() {
-        _showLoader = false;
-      });
-
-      await showAlertDialog(
-          context: context,
-          title: 'Error',
-          message: 'Verifica que estés conectado a internet.',
-          actions: <AlertDialogAction>[
-            AlertDialogAction(key: null, label: 'Aceptar')
-          ]);
-
-      return;
-    }
-
-    Response response = await ApiHelper.getDocumentTypes(widget.token);
-
-    setState(() {
-      _showLoader = false;
-    });
-
-    if (!response.isSuccess) {
-      await showAlertDialog(
-          context: context,
-          title: 'Error',
-          message: response.message,
-          actions: <AlertDialogAction>[
-            AlertDialogAction(key: null, label: 'Aceptar')
-          ]);
-      return;
-    }
-
-    setState(() {
-      _documentTypes = response.result;
-    });
-  }
-
-  List<DropdownMenuItem<int>> _getComboDocumentTypes() {
-    List<DropdownMenuItem<int>> list = [];
-    list.add(DropdownMenuItem(
-      child: Text('Seleccione un tipo de documento...'),
-      value: 0,
-    ));
-    _documentTypes.forEach((documentType) {
-      list.add(DropdownMenuItem(
-          child: Text(documentType.description), value: documentType.id));
-    });
-    return list;
-  }
-
-  void _takePicture() async {
-    WidgetsFlutterBinding.ensureInitialized();
-    final cameras = await availableCameras();
-    final firstCamera = cameras.first;
-    Response? response = await Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (context) => TakePictureScreen(camera: firstCamera)));
-
-    if (response != null) {
-      setState(() {
-        _photoChanged = true;
-        _image = response.result;
-      });
-    }
-  }
-
-  void _selectPicture() async {
-    final ImagePicker _picker = ImagePicker();
-    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
-      setState(() {
-        _photoChanged = true;
-        _image = image;
-      });
-    }
-  }
-
-  void _loadFieldValues() {
-    _firstName = widget.user.firstName;
-    _firstNameController.text = _firstName;
-
-    _lastName = widget.user.lastName;
-    _lastNameController.text = _lastName;
-
-    _documentTypeId = widget.user.documentType.id;
-
-    _document = widget.user.document;
-    _documentController.text = _document;
-
-    _address = widget.user.address;
-    _addressController.text = _address;
-
-    _email = widget.user.email;
-    _emailController.text = _email;
-
-    _phoneNumber = widget.user.phoneNumber;
-    _phoneNumberController.text = _phoneNumber;
+    if (ok && context.mounted) Navigator.pop(context, true);
   }
 }

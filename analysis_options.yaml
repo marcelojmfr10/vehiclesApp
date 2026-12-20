@@ -1,7 +1,11 @@
 include: package:flutter_lints/flutter.yaml
 
 plugins:
-  riverpod_lint: ^3.2.0
+  riverpod_lint:
+    version: ^3.2.0
+    diagnostics:
+      # Crashes the analysis server in riverpod_lint 3.2.0.
+      unsupported_provider_value: false
 
 analyzer:
   exclude:
