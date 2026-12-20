@@ -1,16 +1,25 @@
 # vehicles_app
 
-A new Flutter project.
+App Flutter para un taller de vehículos (Android, iOS, web).
 
-## Getting Started
+## Funciones
 
-This project is a starting point for a Flutter application.
+- **Mecánico:** usuarios, vehículos, historiales y detalles; catálogos de marcas, procedimientos, tipos de documento y de vehículo.
+- **Cliente:** consulta sus vehículos e historiales, edita su perfil.
+- Fotos con cámara o galería.
 
-A few resources to get you started if this is your first Flutter project:
+## Requisitos
 
-- [Lab: Write your first Flutter app](https://flutter.dev/docs/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://flutter.dev/docs/cookbook)
+Flutter 3.47+ (Dart 3.13+).
 
-For help getting started with Flutter, view our
-[online documentation](https://flutter.dev/docs), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Uso
+
+```sh
+flutter pub get
+flutter run
+flutter test
+```
+
+La URL de la API está en `lib/helpers/constants.dart`.
+
+Arquitectura y convenciones: [AGENTS.md](AGENTS.md).
